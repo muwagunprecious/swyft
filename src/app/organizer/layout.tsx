@@ -31,6 +31,19 @@ const navItems = [
     ),
   },
   {
+    label: "Swyft Awards",
+    href: "/organizer/awards",
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+        <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+        <path d="M4 22h16" />
+        <path d="M10 14.66V17c0 .55-.45 1-1 1H8v4h8v-4h-1c-.55 0-1-.45-1-1v-2.34" />
+        <path d="M6 4h12a2 2 0 0 1 2 2v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6V6a2 2 0 0 1 2-2Z" />
+      </svg>
+    ),
+  },
+  {
     label: "Voting System",
     href: "/organizer/voting",
     icon: (
@@ -194,6 +207,7 @@ export default function OrganizerLayout({ children }: { children: React.ReactNod
     pathname.includes("/team") ? "Access Managers" :
     pathname.includes("/settings") ? "My Account" :
     pathname.includes("/analytics") ? "Analytics" :
+    pathname.includes("/awards") ? "Swyft Awards" :
     pathname.includes("/voting") ? "Voting System" :
     "Dashboard";
 
