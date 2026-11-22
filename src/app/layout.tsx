@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Geist, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import LayoutWrapper from "@/components/LayoutWrapper";
 
@@ -7,6 +7,12 @@ const geistSans = Geist({
   subsets: ["latin"],
   variable: "--font-geist-sans",
   weight: ["200", "300", "400", "500", "600", "700", "800"],
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-space-grotesk",
+  weight: ["400", "500", "600", "700"],
 });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://swyft-ticket.name.ng";
@@ -201,7 +207,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(applicationJsonLd) }}
         />
       </head>
-      <body className={`min-h-screen bg-[#0a0a0a] text-[#fafafa] antialiased ${geistSans.variable} font-sans`}>
+      <body className={`min-h-screen bg-[#0a0a0a] text-[#fafafa] antialiased ${geistSans.variable} ${spaceGrotesk.variable} font-sans`}>
         <LayoutWrapper>{children}</LayoutWrapper>
       </body>
     </html>
