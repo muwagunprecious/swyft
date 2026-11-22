@@ -35,7 +35,15 @@ export default function PublicNominationPage() {
       const res = await api.get(`/awards/public/${slug}`);
       setAward(res.data);
       if (res.data.categories?.length > 0) {
-        setCategoryId(res.data.categories[0].id);
+        const queryCat =
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search).get("category")
+            : null;
+        if (queryCat && res.data.categories.some((c: any) => c.id === queryCat)) {
+          setCategoryId(queryCat);
+        } else {
+          setCategoryId(res.data.categories[0].id);
+        }
       }
     } catch (err: any) {
       console.error("Failed to load award:", err);

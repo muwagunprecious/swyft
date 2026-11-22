@@ -462,12 +462,12 @@ export default function OrganizerAwardsPage() {
       {/* ── SIMPLE POP-UP MODAL (STEP 1: INFO & PRICE -> STEP 2: CATEGORIES -> STEP 3: LINK) ── */}
       {isCreateModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl border border-[#262626] bg-[#121212] p-6 sm:p-7 shadow-2xl text-[#fafafa]">
+          <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl border border-[#262626] bg-[#171717] p-6 sm:p-7 shadow-2xl text-[#F5F5F5]">
             
             {/* Close button */}
             <button
               onClick={resetCreateModal}
-              className="absolute top-5 right-5 flex h-7 w-7 items-center justify-center rounded-full border border-[#262626] bg-[#1c1c1c] text-[#9ca3af] hover:text-white transition cursor-pointer"
+              className="absolute top-5 right-5 flex h-7 w-7 items-center justify-center rounded-full border border-[#262626] bg-[#101010] text-[#A1A1AA] hover:text-white transition cursor-pointer"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <line x1="18" y1="6" x2="6" y2="18" />
@@ -478,8 +478,8 @@ export default function OrganizerAwardsPage() {
             {/* Step Indicators */}
             {createStep < 3 && (
               <div className="flex items-center gap-2 mb-4">
-                <div className={`h-1.5 flex-1 rounded-full transition-all ${createStep >= 1 ? "bg-amber-400" : "bg-[#262626]"}`} />
-                <div className={`h-1.5 flex-1 rounded-full transition-all ${createStep >= 2 ? "bg-amber-400" : "bg-[#262626]"}`} />
+                <div className={`h-1.5 flex-1 rounded-full transition-all ${createStep >= 1 ? "bg-[#D6AE58]" : "bg-[#262626]"}`} />
+                <div className={`h-1.5 flex-1 rounded-full transition-all ${createStep >= 2 ? "bg-[#D6AE58]" : "bg-[#262626]"}`} />
               </div>
             )}
 
@@ -712,82 +712,124 @@ export default function OrganizerAwardsPage() {
               </div>
             )}
 
-            {/* ── STEP 3: INSTANT SUCCESS & SHARE NOMINATION LINK ── */}
+            {/* ── STEP 3: INSTANT SUCCESS & SHARE NOMINATION LINK (REDESIGNED) ── */}
             {createStep === 3 && createdAward && (
-              <div className="space-y-5 text-center animate-in zoom-in duration-200">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mx-auto">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <polyline points="20 6 9 17 4 12" />
+              <div className="space-y-5 text-center animate-in zoom-in-95 duration-200">
+                {/* Refined Gold Success Indicator */}
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-b from-[#262626] to-[#171717] border border-[#D6AE58]/40 text-[#D6AE58] shadow-[0_0_30px_rgba(214,174,88,0.2)]">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                    <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                    <path d="M4 22h16" />
+                    <path d="M10 14.66V17c0 .55-.45 1-1 1H8v4h8v-4h-1c-.55 0-1-.45-1-1v-2.34" />
+                    <path d="M6 4h12a2 2 0 0 1 2 2v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6V6a2 2 0 0 1 2-2Z" />
                   </svg>
                 </div>
 
                 <div>
-                  <h3 className="text-lg font-extrabold text-[#fafafa]">Your Award is Live! 🏆</h3>
-                  <p className="mt-1 text-xs text-[#9ca3af]">
-                    <strong>{createdAward.title}</strong> is created and ready for nominations.
+                  <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-[#F5F5F5] font-['Space_Grotesk',sans-serif]">
+                    Your Award is Ready!
+                  </h3>
+                  <p className="mt-1.5 text-xs sm:text-sm text-[#A1A1AA] max-w-sm mx-auto leading-relaxed">
+                    Your competition has been created successfully and is ready for nominations.
                   </p>
                 </div>
 
-                {/* Nomination Link Box */}
-                <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-4 text-left">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[10px] font-bold text-emerald-300 uppercase tracking-wider">
-                      Public Nomination Link
+                {/* Dedicated Share-Link Card */}
+                <div className="rounded-2xl border border-[#262626] bg-[#101010] p-4 text-left shadow-lg">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10px] font-bold text-[#71717A] uppercase tracking-widest">
+                      PUBLIC NOMINATION LINK
                     </span>
-                    <span className="text-[10px] text-[#737373]">Share with your audience</span>
+                    <span className="text-[10px] text-[#00D6A0] font-semibold flex items-center gap-1.5">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#00D6A0]" />
+                      Ready to Share
+                    </span>
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      readOnly
-                      value={nominationUrl}
-                      className="flex-1 rounded-xl border border-[#262626] bg-[#0d0d0d] px-3 py-2 text-xs font-mono text-[#fafafa] truncate"
-                    />
+                    <div className="flex-1 rounded-xl border border-[#262626] bg-[#090909] px-3.5 py-2.5 text-xs font-mono text-[#F5F5F5] truncate select-all">
+                      {nominationUrl}
+                    </div>
                     <button
+                      type="button"
                       onClick={handleCopyNominationLink}
-                      className={`rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                      className={`rounded-xl px-4 py-2.5 text-xs font-bold transition-all duration-200 cursor-pointer flex-shrink-0 flex items-center gap-1.5 ${
                         copiedLink
-                          ? "bg-emerald-400 text-black"
-                          : "bg-[#fafafa] text-[#0a0a0a] hover:bg-white/90"
+                          ? "bg-[#00D6A0] text-black shadow-md"
+                          : "bg-[#F5F5F5] hover:bg-white text-[#090909] shadow-sm"
                       }`}
                     >
-                      {copiedLink ? "Copied! 📋" : "Copy"}
+                      {copiedLink ? (
+                        <>
+                          <span>Copied!</span>
+                          <span>✓</span>
+                        </>
+                      ) : (
+                        <span>Copy Link</span>
+                      )}
                     </button>
                   </div>
                 </div>
 
-                {/* Simple 2-Step Explanation */}
-                <div className="rounded-2xl border border-[#262626] bg-[#171717] p-4 text-left text-xs text-[#9ca3af] space-y-2">
-                  <p className="font-semibold text-white">How it works from here:</p>
-                  <div className="flex items-start gap-2">
-                    <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">1</span>
-                    <span>Share this link so people can submit their candidates with photographs.</span>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <span className="flex h-4 w-4 items-center justify-center rounded-full bg-blue-500/20 text-blue-400 text-[10px] font-bold">2</span>
-                    <span>When you're ready, click <strong>Close Nominations</strong> in your workspace to activate voting at <strong>₦{createdAward.pricePerVote}</strong> per vote!</span>
+                {/* Visual Timeline ("How It Works") */}
+                <div className="rounded-2xl border border-[#262626] bg-[#101010] p-4 text-left">
+                  <span className="block text-[10px] font-bold text-[#71717A] uppercase tracking-widest mb-3">
+                    HOW IT WORKS
+                  </span>
+                  
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div className="rounded-xl border border-[#262626] bg-[#171717] p-3">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-[10px] font-mono font-bold text-[#D6AE58]">STEP 01</span>
+                      </div>
+                      <p className="text-xs font-bold text-[#F5F5F5]">Share your link</p>
+                      <p className="text-[11px] text-[#A1A1AA] mt-1 leading-normal">
+                        Share your nomination link on social channels.
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl border border-[#262626] bg-[#171717] p-3">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-[10px] font-mono font-bold text-[#D6AE58]">STEP 02</span>
+                      </div>
+                      <p className="text-xs font-bold text-[#F5F5F5]">Collect nominees</p>
+                      <p className="text-[11px] text-[#A1A1AA] mt-1 leading-normal">
+                        Review candidate portraits and bios in workspace.
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl border border-[#262626] bg-[#171717] p-3">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-[10px] font-mono font-bold text-[#D6AE58]">STEP 03</span>
+                      </div>
+                      <p className="text-xs font-bold text-[#F5F5F5]">Activate voting</p>
+                      <p className="text-[11px] text-[#A1A1AA] mt-1 leading-normal">
+                        Close nominations and let supporters vote for candidates.
+                      </p>
+                    </div>
                   </div>
                 </div>
 
-                {/* Social Share & Workspace Actions */}
-                <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
+                {/* Bottom Actions: Dominant Dashboard + Restrained WhatsApp */}
+                <div className="pt-2 flex flex-col-reverse sm:flex-row gap-2.5">
                   <a
                     href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
                       `Nominate your candidates for ${createdAward.title}! Submit nominations here: ${nominationUrl}`
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 rounded-full border border-[#262626] bg-[#1c1c1c] py-2.5 text-xs font-semibold text-[#fafafa] hover:bg-[#252525] transition"
+                    className="flex-1 rounded-full border border-[#262626] bg-[#171717] hover:bg-[#202020] hover:border-[#383838] py-3 text-xs font-semibold text-[#F5F5F5] transition text-center flex items-center justify-center gap-2"
                   >
-                    Share on WhatsApp 💬
+                    <span>Share on WhatsApp</span>
+                    <span>💬</span>
                   </a>
 
                   <Link
                     href={`/organizer/awards/${createdAward.id}`}
-                    className="flex-1 rounded-full bg-[#fafafa] py-2.5 text-xs font-bold text-[#0a0a0a] hover:bg-white/90 transition text-center"
+                    className="flex-1 rounded-full bg-[#F5F5F5] hover:bg-white py-3 text-xs font-bold text-[#090909] transition text-center shadow-lg"
                   >
-                    Go to Workspace →
+                    Go to Award Dashboard →
                   </Link>
                 </div>
               </div>
