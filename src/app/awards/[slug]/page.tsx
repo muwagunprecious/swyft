@@ -17,7 +17,8 @@ export default function PublicAwardCompetitionPage() {
   const [award, setAward] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
+  const [activeCategoryId, setActiveCategoryId] = useState<string>("ALL");
+  const [searchQuery, setSearchQuery] = useState<string>("");
 
   // Modals
   const [isRulesModalOpen, setIsRulesModalOpen] = useState(false);
@@ -50,9 +51,6 @@ export default function PublicAwardCompetitionPage() {
       setLoading(true);
       const res = await api.get(`/awards/public/${slug}`);
       setAward(res.data);
-      if (res.data.categories?.length > 0) {
-        setActiveCategoryId(res.data.categories[0].id);
-      }
     } catch (err: any) {
       console.error("Failed to load award:", err);
       setError(err.response?.data?.message || "Award competition not found.");
@@ -130,15 +128,27 @@ export default function PublicAwardCompetitionPage() {
         const finalRef = refObj?.reference || paystackReference;
         setIsSubmittingVote(true);
         try {
-          await api.post("/awards/verify-vote-payment", {
-            reference: finalRef,
-            awardId: award.id,
-            categoryId: selectedCandidate.categoryId || activeCategoryId,
-            nomineeId: selectedCandidate.id,
-            voteQuantity: currentQuantity,
-            voterName: voterName.trim(),
-            voterEmail: voterEmail.trim(),
-          });
+          let lastErr: any = null;
+          let ok = false;
+          for (let attempt = 1; attempt <= 3; attempt++) {
+            try {
+              await api.post("/awards/verify-vote-payment", {
+                reference: finalRef,
+                awardId: award.id,
+                categoryId: selectedCandidate.categoryId || activeCategoryId,
+                nomineeId: selectedCandidate.id,
+                voteQuantity: currentQuantity,
+                voterName: voterName.trim(),
+                voterEmail: voterEmail.trim(),
+              });
+              ok = true;
+              break;
+            } catch (attemptErr: any) {
+              lastErr = attemptErr;
+              if (attempt < 3) await new Promise((r) => setTimeout(r, 1500));
+            }
+          }
+          if (!ok) throw lastErr;
 
           setPaymentResult({
             candidateName: selectedCandidate.name,
@@ -197,9 +207,28 @@ export default function PublicAwardCompetitionPage() {
     );
   }
 
+  const allCategories = award.categories || [];
   const activeCategory =
-    award.categories?.find((c: any) => c.id === activeCategoryId) || award.categories?.[0];
-  const nominees = activeCategory?.nominees || [];
+    activeCategoryId !== "ALL"
+      ? allCategories.find((c: any) => c.id === activeCategoryId)
+      : null;
+
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const visibleCategories = (activeCategory ? [activeCategory] : allCategories)
+    .map((cat: any, idx: number) => {
+      const catIndex = allCategories.findIndex((c: any) => c.id === cat.id);
+      const allCatNominees = cat.nominees || [];
+      if (!normalizedSearch) {
+        return { ...cat, displayIndex: catIndex + 1, nominees: allCatNominees };
+      }
+      const catMatches = (cat.name || "").toLowerCase().includes(normalizedSearch);
+      const matchedNominees = catMatches
+        ? allCatNominees
+        : allCatNominees.filter((n: any) => (n.name || "").toLowerCase().includes(normalizedSearch));
+      return { ...cat, displayIndex: catIndex + 1, nominees: matchedNominees, _hasMatch: catMatches || matchedNominees.length > 0 };
+    })
+    .filter((cat: any) => !normalizedSearch || cat._hasMatch);
+
   const isVotingActive = award.votingStatus === "ACTIVE";
   const isNominationOpen = award.nominationStatus === "OPEN";
   const areWinnersPublished = award.areWinnersPublished;
@@ -614,37 +643,78 @@ export default function PublicAwardCompetitionPage() {
         </>
       )}
 
-      {/* ── E. MAIN VOTING SECTION & NOMINEE GALLERY ───────────────────── */}
+      {/* ── E. MAIN VOTING SECTION & VERTICAL CATEGORIES GALLERY ───────── */}
       <main id="voting-section" className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 py-16">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-widest text-[#D6AE58]">
               {isVotingActive ? "Live Verified Voting" : "Candidates Roster"}
             </span>
             <h2 className="text-2xl sm:text-3xl font-bold text-[#F5F5F5] font-['Space_Grotesk',sans-serif] mt-1">
-              Contestants by Category
+              Award Categories & Contestants
             </h2>
             <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1">
-              Select an award category below to view approved candidates and cast your votes.
+              Scroll down to browse all {allCategories.length} categories or search for a nominee below.
             </p>
+          </div>
+
+          {/* Search Nominee or Category */}
+          <div className="relative w-full md:w-72">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#71717A]"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search category or nominee..."
+              className="w-full rounded-full border border-[#262626] bg-[#141414] pl-10 pr-4 py-2.5 text-xs text-[#F5F5F5] placeholder-[#71717A] outline-none focus:border-[#D6AE58] transition"
+            />
           </div>
         </div>
 
-        {/* Category Navigation System */}
-        {award.categories?.length > 0 ? (
-          <div className="flex gap-2.5 overflow-x-auto pb-4 no-scrollbar border-b border-[#262626]">
-            {award.categories.map((cat: any) => {
-              const active = cat.id === (activeCategory?.id || "");
+        {/* Optional Category Filter Bar (defaults to All Categories stacked vertically) */}
+        {allCategories.length > 0 && (
+          <div className="flex gap-2 overflow-x-auto pb-4 no-scrollbar border-b border-[#262626]">
+            <button
+              onClick={() => setActiveCategoryId("ALL")}
+              className={`rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-2 ${
+                activeCategoryId === "ALL"
+                  ? "bg-[#F5F5F5] text-[#090909] shadow-md"
+                  : "bg-[#171717] text-[#A1A1AA] border border-[#262626] hover:text-[#F5F5F5] hover:border-[#383838]"
+              }`}
+            >
+              <span>All Categories</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                  activeCategoryId === "ALL" ? "bg-[#090909] text-white" : "bg-[#101010] text-[#71717A]"
+                }`}
+              >
+                {allCategories.length}
+              </span>
+            </button>
+            {allCategories.map((cat: any, idx: number) => {
+              const active = cat.id === activeCategoryId;
               return (
                 <button
                   key={cat.id}
                   onClick={() => setActiveCategoryId(cat.id)}
-                  className={`rounded-full px-5 py-2.5 text-xs font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-2 ${
+                  className={`rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-2 ${
                     active
                       ? "bg-[#F5F5F5] text-[#090909] shadow-md"
                       : "bg-[#171717] text-[#A1A1AA] border border-[#262626] hover:text-[#F5F5F5] hover:border-[#383838]"
                   }`}
                 >
+                  <span className="font-mono text-[10px] opacity-60">{String(idx + 1).padStart(2, "0")}</span>
                   <span>{cat.name}</span>
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
@@ -657,88 +727,129 @@ export default function PublicAwardCompetitionPage() {
               );
             })}
           </div>
-        ) : (
-          <div className="rounded-3xl border border-dashed border-[#262626] bg-[#121212] p-12 text-center text-[#A1A1AA]">
-            No categories available in this competition.
-          </div>
         )}
 
-        {/* Nominee Gallery Grid */}
-        <div className="mt-10">
-          {nominees.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-[#262626] bg-[#121212] p-12 text-center text-[#A1A1AA] max-w-lg mx-auto">
-              <div className="h-12 w-12 rounded-2xl bg-[#171717] border border-[#262626] flex items-center justify-center mx-auto mb-3 text-[#71717A]">
-                👥
-              </div>
-              <p className="text-sm font-semibold text-[#F5F5F5]">No approved candidates in this category yet.</p>
-              <p className="mt-1 text-xs text-[#71717A]">
-                {isNominationOpen
-                  ? "Be the first to nominate an exceptional candidate for this honor."
-                  : "Check back once the committee approves candidates."}
-              </p>
-              {isNominationOpen && (
-                <Link
-                  href={`/awards/${award.slug}/nominate?category=${activeCategory?.id}`}
-                  className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-[#F5F5F5] px-5 py-2 text-xs font-semibold text-[#090909] hover:bg-white transition"
-                >
-                  Nominate Candidate in {activeCategory?.name || "Category"} →
-                </Link>
-              )}
+        {/* Vertically Stacked Categories & Nominees */}
+        <div className="mt-10 space-y-14">
+          {visibleCategories.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-[#262626] bg-[#121212] p-12 text-center text-[#A1A1AA]">
+              {searchQuery ? `No categories or nominees match "${searchQuery}".` : "No categories available in this competition."}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {nominees.map((candidate: any) => (
-                <div
-                  key={candidate.id}
-                  className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-[#262626] bg-[#171717] hover:border-[#383838] transition-all duration-200 shadow-xl"
-                >
-                  <div className="p-5">
-                    {/* Candidate Photograph */}
-                    <div className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden bg-[#101010] border border-[#262626] mb-4">
-                      {candidate.imageUrl ? (
-                        <img
-                          src={candidate.imageUrl}
-                          alt={candidate.name}
-                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full flex-col items-center justify-center text-xs text-[#71717A] p-4 text-center">
-                          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" className="mb-2 opacity-50">
-                            <circle cx="12" cy="8" r="4" />
-                            <path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2" />
-                          </svg>
-                          <span>No Photo Provided</span>
-                        </div>
-                      )}
+            visibleCategories.map((cat: any) => {
+              const catNominees = cat.nominees || [];
+              const catNum = String(cat.displayIndex || 1).padStart(2, "0");
 
-                      {/* Verified Vote Count Badge */}
-                      <div className="absolute bottom-3 right-3 rounded-full bg-[#090909]/85 backdrop-blur-md px-3 py-1 text-[11px] font-mono font-bold text-[#D6AE58] border border-[#262626] shadow-lg">
-                        {candidate.voteCount || 0} votes
+              return (
+                <section key={cat.id} id={`category-${cat.id}`} className="scroll-mt-24">
+                  {/* Category Section Header */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-[#262626]">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#171717] border border-[#D6AE58]/30 font-mono text-xs font-bold text-[#D6AE58]">
+                        {catNum}
+                      </span>
+                      <div>
+                        <h3 className="text-lg sm:text-xl font-bold text-[#F5F5F5] font-['Space_Grotesk',sans-serif]">
+                          {cat.name}
+                        </h3>
+                        <p className="text-[11px] text-[#71717A]">
+                          {catNominees.length} {catNominees.length === 1 ? "Nominee" : "Nominees"} • ₦{pricePerVote} per vote
+                        </p>
                       </div>
                     </div>
-
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#D6AE58]">
-                      {activeCategory?.name}
-                    </span>
-                    <h3 className="text-base font-bold text-[#F5F5F5] truncate mt-0.5">{candidate.name}</h3>
-                    <p className="mt-1.5 text-xs text-[#A1A1AA] line-clamp-3 leading-relaxed">
-                      {candidate.biography || "Support this candidate by casting your vote."}
-                    </p>
                   </div>
 
-                  {/* Vote CTA */}
-                  <div className="border-t border-[#262626] bg-[#141414] p-4">
-                    <button
-                      onClick={() => handleOpenVoteModal(candidate)}
-                      disabled={!isVotingActive}
-                      className="w-full rounded-full bg-[#F5F5F5] hover:bg-white py-2.5 text-xs font-bold text-[#090909] transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-md"
-                    >
-                      {isVotingActive ? "Vote for Candidate" : "Voting Unavailable"}
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+                  {catNominees.length === 0 ? (
+                    <div className="rounded-3xl border border-dashed border-[#262626] bg-[#121212] p-8 text-center text-[#A1A1AA]">
+                      <p className="text-sm font-semibold text-[#F5F5F5]">No approved candidates in this category yet.</p>
+                      {isNominationOpen && (
+                        <Link
+                          href={`/awards/${award.slug}/nominate?category=${cat.id}`}
+                          className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#F5F5F5] px-5 py-2 text-xs font-semibold text-[#090909] hover:bg-white transition"
+                        >
+                          Nominate Candidate in {cat.name} →
+                        </Link>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {catNominees.map((candidate: any, nomIdx: number) => {
+                        const ballotNumber = String(nomIdx + 1).padStart(2, "0");
+                        return (
+                          <div
+                            key={candidate.id}
+                            className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-[#262626] bg-[#171717] hover:border-[#D6AE58]/40 transition-all duration-200 shadow-xl"
+                          >
+                            <div className="p-5">
+                              {/* Candidate Photograph OR Styled Number Picture Graphic */}
+                              {candidate.imageUrl ? (
+                                <div className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden bg-[#101010] border border-[#262626] mb-4">
+                                  <img
+                                    src={candidate.imageUrl}
+                                    alt={candidate.name}
+                                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                  />
+                                  <div className="absolute top-3 left-3 rounded-full bg-[#090909]/85 backdrop-blur-md px-2.5 py-1 text-[10px] font-mono font-bold text-[#F5F5F5] border border-[#262626]">
+                                    #{ballotNumber}
+                                  </div>
+                                  <div className="absolute bottom-3 right-3 rounded-full bg-[#090909]/85 backdrop-blur-md px-3 py-1 text-[11px] font-mono font-bold text-[#D6AE58] border border-[#262626] shadow-lg">
+                                    {candidate.voteCount || 0} votes
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-gradient-to-br from-[#1b1811] via-[#121212] to-[#0a0a0a] border border-[#2a2518] mb-4 flex flex-col items-center justify-center select-none">
+                                  {/* Subtle decorative corner glow */}
+                                  <div className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-[#D6AE58]/10 blur-2xl" />
+                                  <div className="pointer-events-none absolute -bottom-10 -left-10 h-28 w-28 rounded-full bg-[#D6AE58]/5 blur-2xl" />
+
+                                  <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#D6AE58]/80 mb-1">
+                                    CONTESTANT
+                                  </span>
+                                  <span className="font-['Space_Grotesk',sans-serif] text-5xl sm:text-6xl font-bold tracking-tighter text-[#F5F5F5] group-hover:text-[#D6AE58] transition-colors">
+                                    #{ballotNumber}
+                                  </span>
+
+                                  {/* Verified Vote Count Badge */}
+                                  <div className="absolute bottom-3 right-3 rounded-full bg-[#090909]/90 backdrop-blur-md px-3 py-1 text-[11px] font-mono font-bold text-[#D6AE58] border border-[#262626] shadow-lg">
+                                    {candidate.voteCount || 0} votes
+                                  </div>
+                                </div>
+                              )}
+
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#D6AE58]">
+                                {cat.name}
+                              </span>
+                              <h4 className="text-base font-bold text-[#F5F5F5] truncate mt-0.5">{candidate.name}</h4>
+                              <p className="mt-1.5 text-xs text-[#A1A1AA] line-clamp-2 leading-relaxed">
+                                {candidate.biography || "Support this candidate by casting your verified vote."}
+                              </p>
+                            </div>
+
+                            {/* Vote CTA */}
+                            <div className="border-t border-[#262626] bg-[#141414] p-4">
+                              <button
+                                onClick={() =>
+                                  handleOpenVoteModal({
+                                    ...candidate,
+                                    categoryId: cat.id,
+                                    categoryName: cat.name,
+                                    ballotNumber,
+                                  })
+                                }
+                                disabled={!isVotingActive}
+                                className="w-full rounded-full bg-[#F5F5F5] hover:bg-white py-2.5 text-xs font-bold text-[#090909] transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-md"
+                              >
+                                {isVotingActive ? "Vote for Candidate" : "Voting Unavailable"}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              );
+            })
           )}
         </div>
       </main>
@@ -765,18 +876,18 @@ export default function PublicAwardCompetitionPage() {
 
             {/* Candidate Header */}
             <div className="flex items-center gap-3.5 my-4 p-3.5 rounded-2xl bg-[#101010] border border-[#262626]">
-              <div className="h-12 w-12 rounded-xl overflow-hidden bg-[#1c1c1c] border border-[#262626] flex-shrink-0">
+              <div className="h-12 w-12 rounded-xl overflow-hidden bg-gradient-to-br from-[#1b1811] to-[#0a0a0a] border border-[#2a2518] flex-shrink-0">
                 {selectedCandidate.imageUrl ? (
                   <img src={selectedCandidate.imageUrl} alt="" className="h-full w-full object-cover" />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center text-[10px] text-[#71717A]">
-                    No Photo
+                  <div className="flex h-full w-full items-center justify-center font-mono text-sm font-bold text-[#D6AE58]">
+                    #{selectedCandidate.ballotNumber || "01"}
                   </div>
                 )}
               </div>
               <div className="min-w-0">
                 <span className="text-[10px] uppercase font-bold text-[#D6AE58] tracking-wider">
-                  {activeCategory?.name}
+                  {selectedCandidate.categoryName || activeCategory?.name}
                 </span>
                 <p className="text-sm font-bold text-[#F5F5F5] truncate">{selectedCandidate.name}</p>
                 <p className="text-[11px] text-[#71717A]">₦{pricePerVote} per vote</p>

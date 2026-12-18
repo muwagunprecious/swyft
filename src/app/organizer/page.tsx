@@ -146,9 +146,9 @@ export default function OrganizerDashboard() {
           { 
             label: "Wallet Balance", 
             value: formatNaira(
-              (typeof data.stats.walletBalance === "number" && data.stats.walletBalance > 0)
+              typeof data.stats.walletBalance === "number"
                 ? data.stats.walletBalance
-                : (user?.walletBalance || (typeof data.stats.walletBalance === "number" ? data.stats.walletBalance : Math.max(0, data.stats.revenue - (data.stats.withdrawnAmount || 0))))
+                : Math.max(0, (data.stats.revenue || 0) - (data.stats.withdrawnAmount || 0) - (data.stats.pendingWithdrawals || 0))
             ), 
             sub: "Available for withdrawal", 
             badgeClass: "bg-emerald-950/40 text-emerald-400 border border-emerald-800/40",

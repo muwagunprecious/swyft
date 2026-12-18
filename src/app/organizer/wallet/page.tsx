@@ -57,11 +57,11 @@ export default function WalletPage() {
     } catch {}
   }, []);
 
-  const fetchWalletData = async () => {
+  const fetchWalletData = async (forceReconcile = false) => {
     try {
       setRefreshing(true);
       setFetchError("");
-      const res = await api.get('/organizer/wallet');
+      const res = await api.get(`/organizer/wallet${forceReconcile ? '?reconcile=true' : ''}`);
       if (res.data) {
         const rev = Number(res.data.totalRevenue) || 0;
         const bal = Number(res.data.availableBalance) || 0;
@@ -229,11 +229,11 @@ export default function WalletPage() {
         </div>
         <div className="flex items-center gap-2.5">
           <button
-            onClick={fetchWalletData}
+            onClick={() => fetchWalletData(true)}
             disabled={refreshing}
             type="button"
             className="flex h-10 items-center gap-2 rounded-full border border-[#262626] bg-[#171717] px-4 text-xs font-medium text-[#fafafa] transition hover:bg-[#222] hover:border-[#374151] shrink-0 active:scale-95 cursor-pointer disabled:opacity-50"
-            title="Refresh Live Balance"
+            title="Refresh & Reconcile Live Balance"
           >
             <svg
               width="14"
@@ -269,7 +269,7 @@ export default function WalletPage() {
             <span>{fetchError}</span>
           </div>
           <button
-            onClick={fetchWalletData}
+            onClick={() => fetchWalletData(true)}
             type="button"
             className="rounded-full bg-rose-900/60 hover:bg-rose-900 px-3.5 py-1.5 font-semibold text-rose-200 transition text-[11px] cursor-pointer"
           >
@@ -394,7 +394,7 @@ export default function WalletPage() {
             </button>
           </div>
           <button
-            onClick={fetchWalletData}
+            onClick={() => fetchWalletData(true)}
             className="flex items-center gap-1.5 rounded-full border border-[#262626] bg-[#171717] px-3.5 py-1.5 text-xs font-medium text-[#9ca3af] transition hover:border-[#374151] hover:text-[#fafafa] cursor-pointer"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>

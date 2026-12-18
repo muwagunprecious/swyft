@@ -153,17 +153,39 @@ export default function CheckoutForm() {
         }
         
         console.log('Verifying payment with reference:', refToUse); // Debug log
-        const response = await api.post(`/orders/verify-payment/${refToUse}`);
-       console.log('Payment verification response:', response); // Debug log
-       localStorage.removeItem('otix_cart');
+        // Retry up to 3 times on transient network / cold-start errors so paid orders always finalize
+        let lastErr: any = null;
+        let verifiedOk = false;
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          try {
+            const response = await api.post(`/orders/verify-payment/${refToUse}`);
+            console.log('Payment verification response:', response); // Debug log
+            verifiedOk = true;
+            break;
+          } catch (attemptErr: any) {
+            lastErr = attemptErr;
+            console.warn(`Payment verification attempt ${attempt}/3 failed:`, attemptErr?.message);
+            if (attempt < 3) {
+              await new Promise((r) => setTimeout(r, 1500));
+            }
+          }
+        }
 
-       const remainingTime = Math.max(0, 1000 - currentStep * 250);
-       setTimeout(() => {
-         clearInterval(interval);
-         // Note: We keep verifyingPayment as true here so the full-screen loader remains active
-         // and doesn't flash the checkout payment card while Next.js finishes router.push() navigation!
-         router.push(`/success?ref=${refToUse}`);
-       }, remainingTime);
+        if (!verifiedOk && lastErr) {
+          // Even if client-side verification timed out after Paystack succeeded,
+          // redirect to /success?ref=... which performs server-side Paystack reconciliation.
+          console.error('All client verification attempts failed, redirecting to /success for server reconciliation:', lastErr);
+        }
+
+        localStorage.removeItem('otix_cart');
+
+        const remainingTime = Math.max(0, 1000 - currentStep * 250);
+        setTimeout(() => {
+          clearInterval(interval);
+          // Note: We keep verifyingPayment as true here so the full-screen loader remains active
+          // and doesn't flash the checkout payment card while Next.js finishes router.push() navigation!
+          router.push(`/success?ref=${refToUse}`);
+        }, remainingTime);
      } catch (err: any) {
        clearInterval(interval);
        setVerifyingPayment(false);
